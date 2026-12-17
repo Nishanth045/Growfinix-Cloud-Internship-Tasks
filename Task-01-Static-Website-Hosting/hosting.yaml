@@ -1,0 +1,87 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Manresa static demo with private S3 origin and CloudFront
+Parameters:
+  DomainName:
+    Type: String
+    Default: ''
+    Description: Optional lowercase hostname, without https
+  CertificateArn:
+    Type: String
+    Default: ''
+    Description: Optional issued ACM certificate ARN from us-east-1
+Rules:
+  Pair:
+    Assertions:
+      - Assert: !Equals [!Equals [!Ref DomainName, ''], !Equals [!Ref CertificateArn, '']]
+        AssertDescription: Set both parameters or leave both blank
+Conditions:
+  Custom: !Not [!Equals [!Ref DomainName, '']]
+Resources:
+  Store:
+    Type: AWS::S3::Bucket
+    Properties:
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+  Access:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Ref Store
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+  CDN:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        DefaultRootObject: index.html
+        Aliases: !If [Custom, [!Ref DomainName], !Ref 'AWS::NoValue']
+        ViewerCertificate: !If
+          - Custom
+          - AcmCertificateArn: !Ref CertificateArn
+            SslSupportMethod: sni-only
+            MinimumProtocolVersion: TLSv1.2_2021
+          - CloudFrontDefaultCertificate: true
+        Origins:
+          - Id: site
+            DomainName: !GetAtt Store.RegionalDomainName
+            OriginAccessControlId: !GetAtt Access.Id
+            S3OriginConfig:
+              OriginAccessIdentity: ''
+        DefaultCacheBehavior:
+          TargetOriginId: site
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD]
+          Compress: true
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+  ReadPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Store
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource: !Sub '${Store.Arn}/*'
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub 'arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${CDN}'
+Outputs:
+  Bucket:
+    Value: !Ref Store
+  Host:
+    Value: !GetAtt CDN.DomainName
+  Website:
+    Value: !Sub 'https://${CDN.DomainName}/'
+  DistributionId:
+    Value: !Ref CDN
