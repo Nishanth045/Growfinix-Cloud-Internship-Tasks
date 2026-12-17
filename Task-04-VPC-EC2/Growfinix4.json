@@ -1,0 +1,168 @@
+{
+  "Description": "Growfinix temporary networking lab",
+  "Parameters": {
+    "StudentCidr": {
+      "Type": "String",
+      "AllowedPattern": "([0-9]{1,3}\\.){3}[0-9]{1,3}/32",
+      "NoEcho": true
+    }
+  },
+  "Resources": {
+    "Network": {
+      "Type": "AWS::EC2::VPC",
+      "Properties": {
+        "CidrBlock": "10.42.0.0/16",
+        "EnableDnsSupport": true,
+        "EnableDnsHostnames": true
+      }
+    },
+    "Gateway": {
+      "Type": "AWS::EC2::InternetGateway",
+      "Properties": {}
+    },
+    "Connect": {
+      "Type": "AWS::EC2::VPCGatewayAttachment",
+      "Properties": {
+        "VpcId": {
+          "Ref": "Network"
+        },
+        "InternetGatewayId": {
+          "Ref": "Gateway"
+        }
+      }
+    },
+    "PublicSubnet": {
+      "Type": "AWS::EC2::Subnet",
+      "Properties": {
+        "VpcId": {
+          "Ref": "Network"
+        },
+        "CidrBlock": "10.42.1.0/24"
+      }
+    },
+    "Routes": {
+      "Type": "AWS::EC2::RouteTable",
+      "Properties": {
+        "VpcId": {
+          "Ref": "Network"
+        }
+      }
+    },
+    "InternetRoute": {
+      "Type": "AWS::EC2::Route",
+      "Properties": {
+        "RouteTableId": {
+          "Ref": "Routes"
+        },
+        "GatewayId": {
+          "Ref": "Gateway"
+        },
+        "DestinationCidrBlock": "0.0.0.0/0"
+      },
+      "DependsOn": "Connect"
+    },
+    "Associate": {
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+      "Properties": {
+        "SubnetId": {
+          "Ref": "PublicSubnet"
+        },
+        "RouteTableId": {
+          "Ref": "Routes"
+        }
+      }
+    },
+    "WebAccess": {
+      "Type": "AWS::EC2::SecurityGroup",
+      "Properties": {
+        "VpcId": {
+          "Ref": "Network"
+        },
+        "GroupDescription": "Public web traffic and SSH from one student IP",
+        "SecurityGroupIngress": [
+          {
+            "IpProtocol": "tcp",
+            "FromPort": 80,
+            "ToPort": 80,
+            "CidrIp": "0.0.0.0/0"
+          },
+          {
+            "IpProtocol": "tcp",
+            "FromPort": 443,
+            "ToPort": 443,
+            "CidrIp": "0.0.0.0/0"
+          },
+          {
+            "IpProtocol": "tcp",
+            "FromPort": 22,
+            "ToPort": 22,
+            "CidrIp": {
+              "Ref": "StudentCidr"
+            }
+          }
+        ]
+      }
+    },
+    "Linux": {
+      "Type": "AWS::EC2::Instance",
+      "Properties": {
+        "ImageId": "ami-038d9ed45b4acbc36",
+        "InstanceType": "t3.micro",
+        "NetworkInterfaces": [
+          {
+            "DeviceIndex": "0",
+            "AssociatePublicIpAddress": true,
+            "SubnetId": {
+              "Ref": "PublicSubnet"
+            },
+            "GroupSet": [
+              {
+                "Ref": "WebAccess"
+              }
+            ]
+          }
+        ],
+        "MetadataOptions": {
+          "HttpTokens": "required"
+        },
+        "CreditSpecification": {
+          "CPUCredits": "standard"
+        },
+        "InstanceInitiatedShutdownBehavior": "terminate",
+        "UserData": {
+          "Fn::Base64": "#!/bin/bash\nshutdown -P +20\ndnf install -y httpd mod_ssl\necho '<h1>Growfinix | Task 4</h1><p>Amazon Linux in a custom public subnet</p>' > /var/www/html/index.html\nsystemctl enable --now httpd\n"
+        },
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "Growfinix-Task4-Linux"
+          }
+        ]
+      },
+      "DependsOn": [
+        "InternetRoute",
+        "Associate"
+      ]
+    }
+  },
+  "Outputs": {
+    "WebAddress": {
+      "Value": {
+        "Fn::GetAtt": [
+          "Linux",
+          "PublicIp"
+        ]
+      }
+    },
+    "Instance": {
+      "Value": {
+        "Ref": "Linux"
+      }
+    },
+    "Vpc": {
+      "Value": {
+        "Ref": "Network"
+      }
+    }
+  }
+}

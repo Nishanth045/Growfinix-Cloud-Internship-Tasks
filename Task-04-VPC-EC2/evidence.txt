@@ -1,0 +1,23 @@
+AWS CloudShell verification transcript | 16 December 2026 | UTC
+Identifiers and student IP omitted.
+
+Associate       AWS::EC2::SubnetRouteTableAssociation CREATE_COMPLETE
+Connect         AWS::EC2::VPCGatewayAttachment        CREATE_COMPLETE
+Gateway         AWS::EC2::InternetGateway             CREATE_COMPLETE
+InternetRoute   AWS::EC2::Route                       CREATE_COMPLETE
+Linux           AWS::EC2::Instance                    CREATE_COMPLETE
+Network         AWS::EC2::VPC                         CREATE_COMPLETE
+PublicSubnet    AWS::EC2::Subnet                      CREATE_COMPLETE
+Routes          AWS::EC2::RouteTable                  CREATE_COMPLETE
+WebAccess       AWS::EC2::SecurityGroup               CREATE_COMPLETE
+
+Growfinix | Task 4 | 2026-12-16T10:28:57+00:00
+Growfinix-Network-Lab CREATE_COMPLETE ap-southeast-2
+EC2 | Linux/UNIX t3.micro running | Public IPv4 assigned
+VPC 10.42.0.0/16 | Public subnet 10.42.1.0/24 | Internet gateway route active
+Inbound TCP | 80 and 443 public | SSH 22 only from student IPv4 /32 | No other ingress
+HTTP 200 | Growfinix Task 4 page verified
+Health checks: ok ok
+
+
+Cleanup: DELETE_COMPLETE / instance terminated / disks 0 / VPCs 0
