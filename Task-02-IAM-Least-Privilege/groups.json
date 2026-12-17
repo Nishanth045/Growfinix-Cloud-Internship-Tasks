@@ -1,0 +1,119 @@
+{
+  "Description": "Growfinix | 02-IAM",
+  "Resources": {
+    "Developers": {
+      "Type": "AWS::IAM::Group",
+      "Properties": {
+        "Policies": [
+          {
+            "PolicyName": "LaunchMicro",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "ec2:DescribeImages",
+                    "ec2:DescribeInstances",
+                    "ec2:DescribeSubnets",
+                    "ec2:DescribeSecurityGroups",
+                    "ec2:DescribeVpcs",
+                    "ec2:DescribeKeyPairs"
+                  ],
+                  "Resource": "*"
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "ec2:RunInstances",
+                  "Resource": "arn:aws:ec2:ap-southeast-2:*:instance/*",
+                  "Condition": {
+                    "StringEquals": {
+                      "ec2:InstanceType": "t3.micro"
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "ec2:RunInstances",
+                  "Resource": [
+                    "arn:aws:ec2:ap-southeast-2:*:image/*",
+                    "arn:aws:ec2:ap-southeast-2:*:subnet/*",
+                    "arn:aws:ec2:ap-southeast-2:*:network-interface/*",
+                    "arn:aws:ec2:ap-southeast-2:*:volume/*",
+                    "arn:aws:ec2:ap-southeast-2:*:security-group/*",
+                    "arn:aws:ec2:ap-southeast-2:*:key-pair/*",
+                    "arn:aws:ec2:ap-southeast-2:*:snapshot/*"
+                  ]
+                },
+                {
+                  "Effect": "Deny",
+                  "Action": [
+                    "invoicing:*"
+                  ],
+                  "Resource": "*"
+                }
+              ]
+            }
+          }
+        ],
+        "GroupName": "Growfinix-Developers"
+      }
+    },
+    "Auditors": {
+      "Type": "AWS::IAM::Group",
+      "Properties": {
+        "Policies": [
+          {
+            "PolicyName": "Inventory",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "ec2:DescribeInstances",
+                    "ec2:DescribeSecurityGroups",
+                    "iam:ListGroups"
+                  ],
+                  "Resource": "*"
+                },
+                {
+                  "Effect": "Deny",
+                  "Action": [
+                    "invoicing:*"
+                  ],
+                  "Resource": "*"
+                }
+              ]
+            }
+          }
+        ],
+        "GroupName": "Growfinix-Auditors"
+      }
+    },
+    "Billing": {
+      "Type": "AWS::IAM::Group",
+      "Properties": {
+        "Policies": [
+          {
+            "PolicyName": "InvoiceReader",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "invoicing:ListInvoiceSummaries",
+                    "invoicing:GetInvoicePDF"
+                  ],
+                  "Resource": "*"
+                }
+              ]
+            }
+          }
+        ],
+        "GroupName": "Growfinix-Billing"
+      }
+    }
+  }
+}
